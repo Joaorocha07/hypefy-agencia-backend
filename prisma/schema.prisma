@@ -140,6 +140,9 @@ model Product {
   title                   String
   description             String?
   imageUrl                String?  @map("image_url")
+  // Arte usada só no card largo da seção "Em destaque" da loja (a imageUrl é a
+  // capa "clean" 5:3 da grade). Null = o destaque usa a imageUrl.
+  featuredImageUrl        String?  @map("featured_image_url")
   price                   Decimal  @db.Decimal(10, 2)
   costPrice               Decimal? @map("cost_price") @db.Decimal(10, 2)
   // Custo usado no lugar de costPrice quando o pedido é atendido por uma vaga
