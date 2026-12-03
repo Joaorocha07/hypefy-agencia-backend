@@ -27,6 +27,7 @@ const PUBLIC_SELECT = {
   description: true,
   imageUrl: true,
   featuredImageUrl: true,
+  pageImageUrl: true,
   price: true,
   stockQuantity: true,
   isActive: true,

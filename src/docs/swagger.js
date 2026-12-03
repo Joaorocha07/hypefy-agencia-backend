@@ -86,6 +86,7 @@ const options = {
             description: { type: 'string', nullable: true },
             imageUrl: { type: 'string', nullable: true },
             featuredImageUrl: { type: 'string', nullable: true, description: 'Arte do card da seção "Em destaque" (fallback: imageUrl)' },
+            pageImageUrl: { type: 'string', nullable: true, description: 'Capa quadrada da página do produto (fallback: imageUrl)' },
             price: { type: 'number', format: 'decimal' },
             costPrice: { type: 'number', format: 'decimal', nullable: true, description: 'Somente ADM' },
             stockQuantity: { type: 'integer' },
