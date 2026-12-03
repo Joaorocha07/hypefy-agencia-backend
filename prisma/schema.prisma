@@ -154,7 +154,7 @@ model Product {
   categoryId              String   @map("category_id")
   platformId              String   @map("platform_id")
   baratosSociaisServiceId String?  @map("baratos_sociais_service_id")
-  profitMarginPercent     Decimal  @default(0) @map("profit_margin_percent") @db.Decimal(5, 2)
+  profitMarginPercent     Decimal  @default(0) @map("profit_margin_percent") @db.Decimal(10, 2)
   isActive                Boolean  @default(true) @map("is_active")
   // Controle manual do ADM/FUNC sobre a seção "Em destaque" da loja — não é
   // derivado de vendas/estoque, é decidido explicitamente por quem gerencia o catálogo.
