@@ -3,6 +3,7 @@ const { Router } = require('express');
 const authRoutes = require('./auth.routes');
 const productRoutes = require('./product.routes');
 const categoryRoutes = require('./category.routes');
+const blogRoutes = require('./blog.routes');
 const platformRoutes = require('./platform.routes');
 const stockRoutes = require('./stock.routes');
 const customerRoutes = require('./customer.routes');
@@ -43,5 +44,6 @@ router.use('/webhooks', webhookRoutes);
 router.use('/reviews', reviewRoutes);
 router.use('/lgpd', lgpdRoutes);
 router.use('/shared-accounts', sharedAccountRoutes);
+router.use('/blog', blogRoutes);
 
 module.exports = router;

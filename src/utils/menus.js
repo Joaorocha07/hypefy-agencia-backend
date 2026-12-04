@@ -15,6 +15,7 @@ const ADMIN_MENUS = [
   'cupons',
   'funcionarios',
   'contas',
+  'blog',
 ];
 
 module.exports = { ADMIN_MENUS };

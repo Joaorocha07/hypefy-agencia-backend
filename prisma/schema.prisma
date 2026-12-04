@@ -481,3 +481,22 @@ model Review {
   @@index([productId])
   @@map("reviews")
 }
+
+// Artigos do blog (/blog no site). O conteúdo é markdown simples. Rascunho
+// (isPublished = false) só aparece no admin; publishedAt é preenchido na
+// primeira publicação e define a ordem e a data mostrada no site.
+model BlogPost {
+  id            String    @id @default(uuid())
+  slug          String    @unique
+  title         String
+  excerpt       String
+  content       String
+  coverImageUrl String?   @map("cover_image_url")
+  isPublished   Boolean   @default(false) @map("is_published")
+  publishedAt   DateTime? @map("published_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@index([isPublished, publishedAt])
+  @@map("blog_posts")
+}
