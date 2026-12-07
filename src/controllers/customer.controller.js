@@ -1,6 +1,7 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { success } = require('../utils/apiResponse');
 const customerService = require('../services/customer.service');
+const { hidesPartnerOrders } = require('../middlewares/auth');
 
 const list = asyncHandler(async (req, res) => {
   const result = await customerService.listCustomers(req.query);
@@ -8,7 +9,7 @@ const list = asyncHandler(async (req, res) => {
 });
 
 const getOrders = asyncHandler(async (req, res) => {
-  const result = await customerService.getCustomerOrders(req.params.id);
+  const result = await customerService.getCustomerOrders(req.params.id, hidesPartnerOrders(req));
   success(res, result);
 });
 

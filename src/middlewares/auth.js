@@ -90,4 +90,18 @@ function authorize(...allowedRoles) {
   };
 }
 
-module.exports = { authenticate, optionalAuthenticate, authorize, attachMenu };
+/**
+ * Só o ADM master, sem o bypass de SOCIO do authorize() — para ações que nunca
+ * podem ser delegadas a um sócio, mesmo com o menu liberado.
+ */
+function onlyMasterAdmin(req, res, next) {
+  if (req.user?.role === 'ADM') return next();
+  return next(new AppError('Acesso negado: privilégio insuficiente', 403));
+}
+
+/** Pedidos marcados como ocultos (Order.hiddenFromPartners) não aparecem para SOCIO. */
+function hidesPartnerOrders(req) {
+  return req.user?.role === 'SOCIO';
+}
+
+module.exports = { authenticate, optionalAuthenticate, authorize, attachMenu, onlyMasterAdmin, hidesPartnerOrders };

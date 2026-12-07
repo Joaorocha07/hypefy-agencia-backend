@@ -733,6 +733,7 @@ const ADMIN_ORDER_LIST_SELECT = {
   baratosSociaisOrderId: true,
   customerLastReadAt: true,
   staffLastReadAt: true,
+  hiddenFromPartners: true,
   createdAt: true,
   updatedAt: true,
   product: { select: { id: true, title: true, category: true, platform: true } },
@@ -740,11 +741,16 @@ const ADMIN_ORDER_LIST_SELECT = {
 };
 
 
-async function listAllOrders({ paymentStatus, orderStatus, page = 1, limit = 20 } = {}, hideValuesBefore = null) {
+async function listAllOrders(
+  { paymentStatus, orderStatus, page = 1, limit = 20 } = {},
+  hideValuesBefore = null,
+  hidePartnerOrders = false
+) {
   const where = {
     ...(paymentStatus && { paymentStatus }),
     ...(orderStatus && { orderStatus }),
     ...(hideValuesBefore && { createdAt: { gte: new Date(hideValuesBefore) } }),
+    ...(hidePartnerOrders && { hiddenFromPartners: false }),
   };
 
   const [items, total] = await Promise.all([
@@ -766,7 +772,7 @@ async function listAllOrders({ paymentStatus, orderStatus, page = 1, limit = 20 
   };
 }
 
-async function getOrderAdmin(orderId, hideValuesBefore = null) {
+async function getOrderAdmin(orderId, hideValuesBefore = null, hidePartnerOrders = false) {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
     include: {
@@ -779,11 +785,24 @@ async function getOrderAdmin(orderId, hideValuesBefore = null) {
   if (hideValuesBefore && new Date(order.createdAt) < new Date(hideValuesBefore)) {
     throw new AppError('Pedido não encontrado', 404);
   }
+  if (hidePartnerOrders && order.hiddenFromPartners) throw new AppError('Pedido não encontrado', 404);
 
   const engagementStatus =
     order.product.category.name === 'ENGAJAMENTO' ? await getStoredEngagementStatus(order.id) : null;
 
   return { ...order, engagementStatus };
+}
+
+// Só o ADM master: tira (ou devolve) a venda da visão dos sócios e do lucro
+// usado no repasse deles (dashboard.service#getNetProfitSince).
+async function setHiddenFromPartners(orderId, hidden) {
+  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { id: true } });
+  if (!order) throw new AppError('Pedido não encontrado', 404);
+  return prisma.order.update({
+    where: { id: orderId },
+    data: { hiddenFromPartners: hidden },
+    select: { id: true, hiddenFromPartners: true },
+  });
 }
 
 // Preenchido pela equipe quando o pedido foi entregue fora do fluxo automático
@@ -807,6 +826,7 @@ async function setManualEngagementStartCount(orderId, startCount) {
 }
 
 module.exports = {
+  setHiddenFromPartners,
   createOrder,
   markOrderAsPaid,
   markOrderAsFailed,

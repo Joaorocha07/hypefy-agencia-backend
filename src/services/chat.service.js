@@ -8,6 +8,10 @@ async function getOrderForAccess(orderId, requester) {
   if (requester.role === 'USER' && order.userId !== requester.id) {
     throw new AppError('Acesso negado a este pedido', 403);
   }
+  // Venda oculta pelo ADM master não existe para o sócio.
+  if (requester.role === 'SOCIO' && order.hiddenFromPartners) {
+    throw new AppError('Pedido não encontrado', 404);
+  }
 
   return order;
 }
@@ -117,10 +121,11 @@ async function markAllRead(userId) {
 
 // Global across all orders (staff can access any order, they don't "own" any) —
 // the most recent customer message per order, whether already read or not.
+// hidePartnerOrders: SOCIO não recebe notificação de vendas ocultas para ele.
 // Same LATERAL-join approach as getNotificationsForUser — computed in one query
 // instead of fanning out a findFirst + count per order (up to 200 orders × 2
 // queries every 20s poll, which is what made this slow/flaky before).
-async function getStaffNotifications(limit = 20) {
+async function getStaffNotifications(limit = 20, hidePartnerOrders = false) {
   const rows = await prisma.$queryRaw`
     SELECT
       o.id AS "orderId",
@@ -146,6 +151,7 @@ async function getStaffNotifications(limit = 20) {
       WHERE cm.order_id = o.id AND cm.sender = 'USER'
         AND (o.staff_last_read_at IS NULL OR cm.created_at > o.staff_last_read_at)
     ) unread ON true
+    WHERE (${!hidePartnerOrders} OR o.hidden_from_partners = false)
     ORDER BY latest.created_at DESC
     LIMIT ${limit}
   `;
@@ -161,13 +167,14 @@ async function getStaffNotifications(limit = 20) {
   }));
 }
 
-async function getStaffUnreadCount() {
+async function getStaffUnreadCount(hidePartnerOrders = false) {
   const [{ count }] = await prisma.$queryRaw`
     SELECT COUNT(*)::int AS count
     FROM chat_messages cm
     JOIN orders o ON o.id = cm.order_id
     WHERE cm.sender = 'USER'
       AND (o.staff_last_read_at IS NULL OR cm.created_at > o.staff_last_read_at)
+      AND (${!hidePartnerOrders} OR o.hidden_from_partners = false)
   `;
   return count;
 }

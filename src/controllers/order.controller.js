@@ -1,6 +1,7 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { success } = require('../utils/apiResponse');
 const orderService = require('../services/order.service');
+const { hidesPartnerOrders } = require('../middlewares/auth');
 
 const create = asyncHandler(async (req, res) => {
   const order = await orderService.createOrder(req.user.id, req.body);
@@ -24,13 +25,18 @@ function hideValuesBeforeFor(req) {
 }
 
 const listAdmin = asyncHandler(async (req, res) => {
-  const result = await orderService.listAllOrders(req.query, hideValuesBeforeFor(req));
+  const result = await orderService.listAllOrders(req.query, hideValuesBeforeFor(req), hidesPartnerOrders(req));
   success(res, result);
 });
 
 const getAdmin = asyncHandler(async (req, res) => {
-  const order = await orderService.getOrderAdmin(req.params.id, hideValuesBeforeFor(req));
+  const order = await orderService.getOrderAdmin(req.params.id, hideValuesBeforeFor(req), hidesPartnerOrders(req));
   success(res, order);
+});
+
+const setHiddenFromPartners = asyncHandler(async (req, res) => {
+  const order = await orderService.setHiddenFromPartners(req.params.id, req.body.hidden);
+  success(res, order, order.hiddenFromPartners ? 'Venda oculta para os sócios' : 'Venda visível para os sócios');
 });
 
 const completeManually = asyncHandler(async (req, res) => {
@@ -63,4 +69,5 @@ module.exports = {
   completeManually,
   adminEngagementStatus,
   setManualStartCount,
+  setHiddenFromPartners,
 };

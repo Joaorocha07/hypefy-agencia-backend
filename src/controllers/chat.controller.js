@@ -1,6 +1,7 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { success } = require('../utils/apiResponse');
 const chatService = require('../services/chat.service');
+const { hidesPartnerOrders } = require('../middlewares/auth');
 
 const list = asyncHandler(async (req, res) => {
   const messages = await chatService.listMessages(req.params.orderId, req.user);
@@ -33,12 +34,12 @@ const markAllRead = asyncHandler(async (req, res) => {
 });
 
 const staffNotifications = asyncHandler(async (req, res) => {
-  const items = await chatService.getStaffNotifications();
+  const items = await chatService.getStaffNotifications(20, hidesPartnerOrders(req));
   success(res, items);
 });
 
 const staffUnreadCount = asyncHandler(async (req, res) => {
-  const count = await chatService.getStaffUnreadCount();
+  const count = await chatService.getStaffUnreadCount(hidesPartnerOrders(req));
   success(res, { count });
 });
 

@@ -34,8 +34,14 @@ function periodStartDate(period) {
 // Compartilhado pelo resumo do Dashboard e pelo cálculo de repasse de sócio
 // (partner.service.js) — receita/custo/reembolso somados a partir de sinceDate
 // (null = desde sempre).
-async function getNetProfitSince(sinceDate = null) {
-  const where = sinceDate ? { createdAt: { gte: sinceDate } } : {};
+// excludeHiddenOrders: tira as vendas que o ADM master ocultou dos sócios
+// (Order.hiddenFromPartners) — usado na visão do sócio e no repasse dele.
+// Transações sem pedido (ex.: PIX manual) continuam contando.
+async function getNetProfitSince(sinceDate = null, excludeHiddenOrders = false) {
+  const where = {
+    ...(sinceDate && { createdAt: { gte: sinceDate } }),
+    ...(excludeHiddenOrders && { OR: [{ orderId: null }, { order: { is: { hiddenFromPartners: false } } }] }),
+  };
 
   const [salesAgg, costAgg, refundAgg] = await Promise.all([
     prisma.transaction.aggregate({ where: { type: 'SALE', ...where }, _sum: { amount: true } }),
@@ -50,13 +56,17 @@ async function getNetProfitSince(sinceDate = null) {
   return { revenue, costs, refunds, netProfit: revenue - costs - refunds };
 }
 
-async function getSummary(period = 'month', visibleFrom = null) {
+async function getSummary(period = 'month', visibleFrom = null, excludeHiddenOrders = false) {
   let startDate = periodStartDate(period);
   if (visibleFrom && visibleFrom > startDate) startDate = visibleFrom;
 
   const [paidOrders, manualPixPayments] = await Promise.all([
     prisma.order.findMany({
-      where: { paymentStatus: 'PAID', createdAt: { gte: startDate } },
+      where: {
+        paymentStatus: 'PAID',
+        createdAt: { gte: startDate },
+        ...(excludeHiddenOrders && { hiddenFromPartners: false }),
+      },
       select: { id: true, totalPrice: true },
     }),
     // PIX pago fora do site (ver manualPixPayment.service.js) — soma junto pra
@@ -75,7 +85,7 @@ async function getSummary(period = 'month', visibleFrom = null) {
   const orderCount = paidOrders.length + manualPixPayments.length;
   const averageTicket = orderCount > 0 ? totalSales / orderCount : 0;
 
-  const { revenue, costs, refunds, netProfit } = await getNetProfitSince(startDate);
+  const { revenue, costs, refunds, netProfit } = await getNetProfitSince(startDate, excludeHiddenOrders);
 
   return {
     period,
@@ -90,7 +100,11 @@ async function getSummary(period = 'month', visibleFrom = null) {
   };
 }
 
-async function getDetailedReport({ startDate, endDate, productId, userId }, visibleFrom = null) {
+async function getDetailedReport(
+  { startDate, endDate, productId, userId },
+  visibleFrom = null,
+  excludeHiddenOrders = false
+) {
   let effectiveStartDate = startDate ? new Date(startDate) : null;
   if (visibleFrom && (!effectiveStartDate || visibleFrom > effectiveStartDate)) {
     effectiveStartDate = visibleFrom;
@@ -109,6 +123,7 @@ async function getDetailedReport({ startDate, endDate, productId, userId }, visi
       ...dateWhere,
       ...(productId && { productId }),
       ...(userId && { userId }),
+      ...(excludeHiddenOrders && { hiddenFromPartners: false }),
     },
     include: {
       product: { select: { title: true, category: { select: { name: true } }, platform: { select: { name: true } } } },

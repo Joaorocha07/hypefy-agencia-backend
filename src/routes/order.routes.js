@@ -1,9 +1,14 @@
 const { Router } = require('express');
 const controller = require('../controllers/order.controller');
 const validate = require('../middlewares/validate');
-const { authenticate, authorize, attachMenu } = require('../middlewares/auth');
+const { authenticate, authorize, attachMenu, onlyMasterAdmin } = require('../middlewares/auth');
 const { paymentRateLimiter } = require('../middlewares/rateLimit');
-const { createOrderSchema, listOrdersSchema, setManualStartCountSchema } = require('../validators/order.validator');
+const {
+  createOrderSchema,
+  listOrdersSchema,
+  setManualStartCountSchema,
+  setHiddenFromPartnersSchema,
+} = require('../validators/order.validator');
 
 const router = Router();
 
@@ -226,6 +231,34 @@ router.put(
   authorize('ADM', 'FUNC'),
   validate(setManualStartCountSchema),
   controller.setManualStartCount
+);
+
+/**
+ * @swagger
+ * /orders/admin/{id}/hidden-from-partners:
+ *   patch:
+ *     tags: [Orders]
+ *     summary: Ocultar (ou mostrar) a venda para os sócios — exclusivo do ADM master
+ *     description: >
+ *       Venda oculta não aparece para SOCIO (pedidos, dashboard, clientes, chat) e fica fora do
+ *       lucro líquido usado no repasse dos sócios. Não é delegável a SOCIO nem a FUNC.
+ *     parameters:
+ *       - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { type: object, required: [hidden], properties: { hidden: { type: boolean } } }
+ *     responses:
+ *       200: { description: 'Pedido atualizado ({ id, hiddenFromPartners })' }
+ *       403: { $ref: '#/components/responses/Forbidden' }
+ *       404: { $ref: '#/components/responses/NotFound' }
+ */
+router.patch(
+  '/admin/:id/hidden-from-partners',
+  onlyMasterAdmin,
+  validate(setHiddenFromPartnersSchema),
+  controller.setHiddenFromPartners
 );
 
 module.exports = router;

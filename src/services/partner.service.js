@@ -51,9 +51,10 @@ async function promotePartner(customerId, { allowedMenus, financialVisibleFrom, 
 // payoutAmount = % do lucro líquido acumulado desde financialVisibleFrom (ou
 // desde sempre, se não houver corte) — não é um valor "a pagar" com controle de
 // já-pago; o admin master reajusta financialVisibleFrom após cada repasse para
-// zerar a base de cálculo do próximo período.
+// zerar a base de cálculo do próximo período. Vendas ocultas dos sócios
+// (Order.hiddenFromPartners) ficam fora dessa base.
 async function withPayout(partner) {
-  const { netProfit } = await dashboardService.getNetProfitSince(partner.financialVisibleFrom);
+  const { netProfit } = await dashboardService.getNetProfitSince(partner.financialVisibleFrom, true);
   const payoutAmount = netProfit * (Number(partner.profitSharePercent) / 100);
   return { ...partner, netProfitSincePayout: netProfit, payoutAmount };
 }

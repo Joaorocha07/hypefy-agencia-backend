@@ -305,6 +305,9 @@ model Order {
   // O pedido em si continua sendo tratado igual em tudo (estoque, entrega,
   // chat, dashboard); só o pagamento é feito em conjunto pelo CartOrder pai.
   cartOrderId             String?       @map("cart_order_id")
+  // Marcado só pelo ADM master: a venda some para os sócios (lista de pedidos,
+  // dashboard, clientes, chat) e fica fora do lucro usado no repasse deles.
+  hiddenFromPartners      Boolean       @default(false) @map("hidden_from_partners")
   createdAt               DateTime      @default(now()) @map("created_at")
   updatedAt               DateTime      @updatedAt @map("updated_at")
 

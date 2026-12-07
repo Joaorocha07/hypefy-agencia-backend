@@ -49,4 +49,10 @@ const setManualStartCountSchema = z.object({
   }),
 });
 
-module.exports = { createOrderSchema, listOrdersSchema, setManualStartCountSchema };
+const setHiddenFromPartnersSchema = z.object({
+  body: z.object({
+    hidden: z.boolean(),
+  }),
+});
+
+module.exports = { createOrderSchema, listOrdersSchema, setManualStartCountSchema, setHiddenFromPartnersSchema };

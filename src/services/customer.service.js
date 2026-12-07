@@ -34,7 +34,7 @@ async function listCustomers({ search, page = 1, limit = 20 }) {
   return { items: users, total, page, limit, pages: Math.ceil(total / limit) };
 }
 
-async function getCustomerOrders(customerId) {
+async function getCustomerOrders(customerId, hidePartnerOrders = false) {
   const customer = await prisma.user.findFirst({
     where: { id: customerId, role: 'USER' },
     select: { id: true, name: true, email: true, phone: true, isActive: true, createdAt: true },
@@ -42,7 +42,7 @@ async function getCustomerOrders(customerId) {
   if (!customer) throw new AppError('Cliente não encontrado', 404);
 
   const orders = await prisma.order.findMany({
-    where: { userId: customerId },
+    where: { userId: customerId, ...(hidePartnerOrders && { hiddenFromPartners: false }) },
     include: { product: { select: { id: true, title: true, category: true } } },
     orderBy: { createdAt: 'desc' },
   });
